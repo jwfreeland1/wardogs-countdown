@@ -31,27 +31,60 @@
 
   *{ box-sizing:border-box; margin:0; padding:0; }
 
+  html, body{ height:100%; }
+
   body{
     min-height:100vh;
     display:flex;
     align-items:center;
     justify-content:center;
     padding:24px 16px;
-    background:
-      radial-gradient(ellipse at 50% 0%, #23261f 0%, var(--concrete-deep) 70%);
+    position:relative;
+    background:var(--concrete-deep);
     color:var(--stencil);
     font-family:var(--mono);
     -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ── ambient trailer loop ─────────────────────── */
+  .bg-video{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    z-index:-2;
+    filter:saturate(0.85) brightness(0.55);
+  }
+
+  /* scrim: keeps the terminal legible over motion, and hides the
+     loop's hard restart cut by darkening its first/last moments */
+  .bg-scrim{
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    background:
+      radial-gradient(ellipse at 50% 38%, rgba(20,22,15,.35) 0%, rgba(20,22,15,.86) 72%),
+      linear-gradient(180deg, rgba(20,22,15,.75) 0%, rgba(20,22,15,.55) 30%, rgba(20,22,15,.75) 100%);
   }
 
   .terminal{
     width:100%;
     max-width:520px;
-    background:var(--concrete);
-    border:1px solid #34382e;
+    background:rgba(28,30,25,.62);
+    backdrop-filter:blur(7px) saturate(1.1);
+    -webkit-backdrop-filter:blur(7px) saturate(1.1);
+    border:1px solid rgba(60,64,52,.8);
     box-shadow:0 24px 60px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
     position:relative;
     overflow:hidden;
+  }
+
+  /* fallback for browsers without backdrop-filter support:
+     just go opaque so text never sits directly on raw video */
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .terminal{ background:var(--concrete); }
   }
 
   /* hazard tape edges */
@@ -268,6 +301,19 @@
 </head>
 <body>
 
+<video
+  class="bg-video"
+  src="bg-loop.mp4"
+  poster="bg-poster.jpg"
+  autoplay
+  muted
+  loop
+  playsinline
+  preload="auto"
+  aria-hidden="true"
+></video>
+<div class="bg-scrim" aria-hidden="true"></div>
+
 <main class="terminal" id="root">
   <div class="inner">
 
@@ -355,6 +401,21 @@ const BARK_FILE = null;   // e.g. 'bark.mp3'
 
 const TEST = new URLSearchParams(location.search).has('test');
 const root = document.getElementById('root');
+
+// Respect reduced-motion: keep the poster frame, skip the loop entirely.
+const bgVideo = document.querySelector('.bg-video');
+if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  bgVideo.removeAttribute('autoplay');
+  bgVideo.pause();
+} else {
+  bgVideo.play().catch(() => {
+    // Some browsers defer autoplay until a user gesture; the poster
+    // frame holds the screen fine until then, and any tap on the
+    // "Let's play" cover will trigger the play() below.
+    document.addEventListener('click', () => bgVideo.play(), { once: true });
+  });
+}
+
 const btn  = document.getElementById('play');
 const stat = document.getElementById('status');
 const pad  = n => String(n).padStart(2,'0');

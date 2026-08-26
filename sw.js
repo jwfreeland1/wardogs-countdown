@@ -7,7 +7,9 @@ const SHELL = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/icon-maskable-512.png'
+  './icons/icon-maskable-512.png',
+  './bg-loop.mp4',
+  './bg-poster.jpg'
 ];
 
 self.addEventListener('install', (event) => {
